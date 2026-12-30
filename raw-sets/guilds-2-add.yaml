@@ -1,0 +1,22 @@
+name: Guilds - UpdatePack
+cards:
+- name: Farrier
+  cost:
+    treasure: 2
+    potion: 0
+  isAction: true
+  isBuySupplier: true
+  isDrawer: true
+- name: Shop
+  cost:
+    treasure: 3
+    potion: 0
+  isAction: true
+  isDrawer: true
+- name: Infirmary
+  cost:
+    treasure: 3
+    potion: 0
+  isAction: true
+  isDrawer: true
+  isTrashing: true

@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17231e">
+  <meta name="description" content="Build a randomized Dominion kingdom from your enabled expansions.">
+  <title>Dominion Kingdom Randomizer</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="cards.js" defer></script>
+  <script src="script.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .catch((error) => console.error('Service worker registration failed:', error));
+      });
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Kingdom Forge home">
+      <span class="brand-mark" aria-hidden="true">K</span>
+      <span>Kingdom <strong>Forge</strong></span>
+    </a>
+    <span class="topbar-note">A Dominion kingdom builder</span>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <p class="eyebrow">YOUR NEXT KINGDOM</p>
+        <h1 id="page-title">Shuffle up<br><span>something great.</span></h1>
+        <p class="intro-description">Choose your sets, set a few boundaries, and let the shuffle decide what’s in the kingdom.</p>
+      </div>
+      <div class="intro-stamp" aria-hidden="true">
+        <span id="kingdom-size-stamp">10</span>
+        <small>KINGDOM<br>CARDS</small>
+      </div>
+    </section>
+
+    <nav class="setup-tabs" role="tablist" aria-label="Kingdom setup">
+      <button class="setup-tab is-active" id="tab-expansions" type="button" role="tab" aria-selected="true" aria-controls="panel-expansions">Expansions</button>
+      <button class="setup-tab" id="tab-mix" type="button" role="tab" aria-selected="false" aria-controls="panel-mix" tabindex="-1">Kingdom mix</button>
+      <button class="setup-tab" id="tab-landscapes" type="button" role="tab" aria-selected="false" aria-controls="panel-landscapes" tabindex="-1">Landscapes</button>
+      <button class="setup-tab" id="tab-presets" type="button" role="tab" aria-selected="false" aria-controls="panel-presets" tabindex="-1">Presets</button>
+      <button class="setup-tab" id="tab-kingdom" type="button" role="tab" aria-selected="false" aria-controls="panel-kingdom" tabindex="-1">Kingdom</button>
+    </nav>
+
+    <div class="workspace">
+      <aside class="settings-panel" aria-label="Randomizer settings">
+        <section class="setting-section preset-section" id="panel-presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
+          <div class="section-heading">
+            <span class="step-number">00</span>
+            <div>
+              <h2>Preset manager</h2>
+              <p>Save and reuse your favorite settings</p>
+            </div>
+          </div>
+          <label class="preset-field-label" for="preset-name">Name this preset</label>
+          <input class="preset-name-input" id="preset-name" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Intrigue night">
+          <label class="preset-field-label saved-preset-label" for="preset-select">Saved presets</label>
+          <select class="preset-select" id="preset-select" aria-label="Saved presets">
+            <option value="">Choose a preset</option>
+          </select>
+          <div class="preset-actions">
+            <button class="preset-action-button preset-save-button" id="save-preset" type="button">Save settings</button>
+            <button class="preset-action-button" id="load-preset" type="button" disabled>Load</button>
+            <button class="preset-action-button preset-delete-button" id="delete-preset" type="button" disabled>Delete</button>
+          </div>
+          <p class="preset-status" id="preset-status" role="status" aria-live="polite"></p>
+          <button class="reset-defaults-button" id="reset-defaults" type="button">Reset everything to default</button>
+          <div class="tab-navigation">
+            <button class="next-tab-button" type="button" data-next-tab="kingdom">Continue to Kingdom <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+        <div id="panel-expansions" role="tabpanel" aria-labelledby="tab-expansions">
+        <section class="setting-section banned-overview-section">
+          <details class="banned-overview" id="banned-overview">
+            <summary><span>Banned cards</span><span class="banned-count" id="banned-card-count">0</span></summary>
+            <div class="banned-card-list" id="banned-card-list">
+              <p class="banned-empty">No banned cards.</p>
+            </div>
+            <button class="unban-all-button" id="unban-all-cards" type="button" disabled>Unban all cards</button>
+          </details>
+        </section>
+
+        <section class="setting-section">
+          <div class="section-heading">
+            <span class="step-number">01</span>
+            <div>
+              <h2>Your expansions</h2>
+              <p>Choose sets, editions, and ownership</p>
+            </div>
+          </div>
+          <div class="expansion-list-controls">
+            <label class="sort-control" for="expansion-sort">
+              <span>Sort</span>
+              <select id="expansion-sort" aria-label="Sort expansions">
+                <option value="alphabetical">Alphabetical</option>
+                <option value="release">Release year</option>
+              </select>
+            </label>
+            <label class="check-control hide-unowned-control">
+              <input id="hide-unowned" type="checkbox">
+              <span>Hide unowned</span>
+            </label>
+          </div>
+          <div class="expansion-list" id="expansion-list"></div>
+          <p class="helper-text" id="expansion-summary" aria-live="polite"></p>
+          <div class="tab-navigation">
+            <button class="next-tab-button" type="button" data-next-tab="mix">Continue to Kingdom mix <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+        </div>
+
+        <section class="setting-section" id="panel-mix" role="tabpanel" aria-labelledby="tab-mix" hidden>
+          <div class="section-heading">
+            <span class="step-number">02</span>
+            <div>
+              <h2>Kingdom mix</h2>
+              <p>Choose your kingdom size and expansion variety</p>
+            </div>
+          </div>
+          <div class="range-row">
+            <div class="count-fixed-field" id="kingdom-size-fixed">
+              <label for="kingdom-size">Kingdom cards</label>
+              <select id="kingdom-size" aria-label="Number of Kingdom cards"></select>
+            </div>
+            <div class="range-pair" id="random-kingdom-size-controls" hidden>
+              <span class="range-pair-context">Kingdom cards</span>
+              <label for="min-kingdom-size">Min
+                <select id="min-kingdom-size" aria-label="Minimum number of Kingdom cards"></select>
+              </label>
+              <label for="max-kingdom-size">Max
+                <select id="max-kingdom-size" aria-label="Maximum number of Kingdom cards"></select>
+              </label>
+            </div>
+          </div>
+          <div class="randomize-row kingdom-size-randomize-row">
+            <label class="check-control random-size-toggle">
+              <input id="randomize-kingdom-size" type="checkbox">
+              <span>Randomize number of Kingdom cards</span>
+            </label>
+            <div class="random-extra" id="kingdom-size-random-extra" aria-hidden="true">
+              <details class="probability-settings">
+                <summary aria-label="Advanced Kingdom card-count odds">Odds</summary>
+                <div class="probability-options" id="kingdom-size-weights"></div>
+              </details>
+            </div>
+          </div>
+          <div class="range-row">
+            <div class="count-fixed-field" id="expansion-count-fixed">
+              <label for="expansion-count">Number of expansions</label>
+              <select id="expansion-count" aria-label="Number of expansions in the kingdom"></select>
+            </div>
+            <div class="range-pair" id="random-expansions-controls" hidden>
+              <span class="range-pair-context">Number of expansions</span>
+              <label for="min-expansions">Min
+                <select id="min-expansions" aria-label="Minimum number of expansions in the kingdom"></select>
+              </label>
+              <label for="max-expansions">Max
+                <select id="max-expansions" aria-label="Maximum number of expansions in the kingdom"></select>
+              </label>
+            </div>
+          </div>
+          <div class="randomize-row">
+            <label class="check-control random-size-toggle">
+              <input id="randomize-expansions" type="checkbox">
+              <span>Randomize number of expansions</span>
+            </label>
+            <div class="random-extra" id="expansion-random-extra" aria-hidden="true">
+              <details class="probability-settings">
+                <summary aria-label="Advanced expansion-count odds">Odds</summary>
+                <div class="probability-options" id="expansion-weights"></div>
+              </details>
+            </div>
+          </div>
+          <div class="cost-guarantees">
+            <details class="advanced-cost-guarantees">
+              <summary>Cost guarantee settings</summary>
+              <div class="custom-cost-controls">
+                <label class="check-control cost-guarantee-toggle">
+                  <input id="guarantee-standard-costs" type="checkbox">
+                  <span>Guarantee one card at each exact cost: $2, $3, $4, and $5</span>
+                </label>
+                <label class="check-control cost-guarantee-toggle">
+                  <input id="include-landscapes-in-cost-guarantees" type="checkbox">
+                  <span>Allow landscapes to satisfy cost guarantees</span>
+                </label>
+                <label for="custom-cost-input">Add an exact $N cost</label>
+                <div class="custom-cost-entry">
+                  <input id="custom-cost-input" type="number" min="0" step="1" inputmode="numeric" aria-label="Exact treasure cost to guarantee">
+                  <label class="custom-cost-count-label" for="custom-cost-count">Cards</label>
+                  <input id="custom-cost-count" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Number of cards at this exact cost">
+                  <button id="add-custom-cost" type="button">Add cost</button>
+                </div>
+                <p class="cost-guarantee-note">A cost matches only when treasure, debt, and potion values all match; $N means no debt or potion.</p>
+                <div class="custom-cost-targets" id="custom-cost-targets" aria-live="polite"></div>
+              </div>
+            </details>
+          </div>
+          <details class="card-type-settings">
+            <summary>Card type settings</summary>
+            <p class="card-type-settings-note">Set type limits (maximums default to unrestricted), exclude types, or require a larger group when exactly one is initially drawn.</p>
+            <div class="special-card-guarantees">
+              <label class="check-control">
+                <input id="guarantee-card-drawer" type="checkbox">
+                <span>Guarantee a card drawer</span>
+              </label>
+              <label class="check-control">
+                <input id="guarantee-village-effect" type="checkbox">
+                <span>Guarantee a village (+2 Actions) effect</span>
+              </label>
+              <label class="check-control">
+                <input id="guarantee-buy-card" type="checkbox">
+                <span>Guarantee a +Buy card</span>
+              </label>
+              <label class="check-control">
+                <input id="guarantee-trashing-card" type="checkbox">
+                <span>Guarantee a card that trashes</span>
+              </label>
+            </div>
+            <div class="card-type-options" id="card-type-options"></div>
+          </details>
+          <p class="range-note">Expansion count is capped by the enabled sets and Kingdom card count.</p>
+          <div class="mode-heading">
+            <span>Randomization mode</span>
+          </div>
+          <div class="segmented-control" role="group" aria-label="Randomization mode">
+            <button class="segment-button is-active" id="mode-expansions" type="button" aria-pressed="true">Expansions first</button>
+            <button class="segment-button" id="mode-cards" type="button" aria-pressed="false">Cards first</button>
+          </div>
+          <div class="setting-explanation">
+            <p><strong>Expansions first:</strong> chooses the sets first, reserves one card from each, then fills the rest of the kingdom from those sets.</p>
+            <p><strong>Cards first:</strong> starts with a draw from all enabled sets, then chooses sets within your limits and adjusts the draw so each chosen set contributes at least one card.</p>
+          </div>
+          <label class="check-control guided-draw-toggle">
+            <input id="guided-draw" type="checkbox">
+            <span>Reveal picks one at a time</span>
+          </label>
+          <div class="guided-draw-settings" id="guided-draw-settings" hidden>
+            <label class="check-control">
+              <input id="guided-card-rerolls" type="checkbox" checked>
+              <span>Allow card rerolls</span>
+            </label>
+            <label class="guided-setting-field" for="guided-reroll-limit">
+              Shared reroll limit
+              <input id="guided-reroll-limit" type="number" min="0" step="1" value="0">
+              <span>0 means unlimited rerolls for the whole kingdom.</span>
+            </label>
+            <label class="check-control">
+              <input id="guided-lock-expansions" type="checkbox" checked>
+              <span>Lock expansions</span>
+            </label>
+            <label class="guided-setting-field" for="guided-expansion-lock-timing">
+              Lock timing
+              <select id="guided-expansion-lock-timing">
+                <option value="after-all" selected>After all are revealed</option>
+                <option value="each">As each is revealed</option>
+                <option value="after-first-card">After the first card</option>
+              </select>
+            </label>
+            <label class="check-control">
+              <input id="guided-latest-reroll-only" type="checkbox">
+              <span>Only allow rerolling the most recently revealed card or expansion</span>
+            </label>
+            <p class="guided-settings-note">Card and expansion rerolls share the limit; automatic replacements after bans are free. Rerolling an unlocked expansion after cards appear removes its cards and rebuilds the remaining draw.</p>
+          </div>
+          <div class="tab-navigation">
+            <button class="next-tab-button" type="button" data-next-tab="landscapes">Continue to Landscapes <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+        <section class="setting-section landscape-settings" id="panel-landscapes" role="tabpanel" aria-labelledby="tab-landscapes" hidden>
+          <div class="section-heading">
+            <span class="step-number">03</span>
+            <div>
+              <h2>Landscapes</h2>
+              <p>Optional events, ways, and more</p>
+            </div>
+          </div>
+          <div class="range-row">
+            <div class="count-fixed-field" id="landscape-count-fixed">
+              <label for="landscape-count">Number of landscapes</label>
+              <select id="landscape-count" aria-label="Number of landscapes to draw"></select>
+            </div>
+            <div class="range-pair" id="random-landscape-controls" hidden>
+              <span class="range-pair-context">Number of landscapes</span>
+              <label for="min-landscapes">Min
+                <select id="min-landscapes" aria-label="Minimum number of landscapes"></select>
+              </label>
+              <label for="max-landscapes">Max
+                <select id="max-landscapes" aria-label="Maximum number of landscapes"></select>
+              </label>
+            </div>
+          </div>
+          <div class="randomize-row">
+            <label class="check-control random-size-toggle">
+              <input id="randomize-landscapes" type="checkbox">
+              <span>Randomize number of landscapes</span>
+            </label>
+            <div class="random-extra" id="landscape-random-extra" aria-hidden="true">
+              <details class="probability-settings">
+                <summary aria-label="Advanced landscape-count odds">Odds</summary>
+                <div class="probability-options" id="landscape-weights"></div>
+              </details>
+            </div>
+          </div>
+          <label class="check-control landscape-count-prerequisite-toggle">
+            <input id="include-prerequisite-landscapes-in-count" type="checkbox">
+            <span>Include required Ally/Prophecy landscapes in the count</span>
+          </label>
+          <div class="mode-heading landscape-source-heading">
+            <span>Landscape pool</span>
+          </div>
+          <div class="segmented-control" role="group" aria-label="Landscape expansion pool">
+            <button class="segment-button is-active" id="landscape-picked" type="button" aria-pressed="true">Kingdom sets</button>
+            <button class="segment-button" id="landscape-all" type="button" aria-pressed="false">All enabled sets</button>
+          </div>
+          <p class="setting-explanation landscape-explanation">All enabled sets can supply landscapes, including sets with no kingdom cards. Kingdom sets limits landscapes to expansions that contributed a card to this kingdom.</p>
+          <div class="tab-navigation">
+            <button class="next-tab-button" type="button" data-next-tab="presets">Continue to Presets <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+      </aside>
+
+      <section class="results-panel" id="panel-kingdom" role="tabpanel" aria-labelledby="tab-kingdom" hidden>
+        <div class="kingdom-actions">
+          <button class="generate-button" id="generate-button" type="button">
+            <span>Generate kingdom</span>
+            <span class="button-arrow" aria-hidden="true">↗</span>
+          </button>
+          <p class="validation-message" id="validation-message" role="status" aria-live="polite"></p>
+        </div>
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow">THE SHUFFLE IS IN</p>
+            <h2 id="results-title">Your kingdom</h2>
+          </div>
+          <div class="results-heading-actions">
+            <label class="sort-control kingdom-sort-control" for="kingdom-sort">
+              <span>Sort</span>
+              <select id="kingdom-sort" aria-label="Sort Kingdom cards">
+                <option value="picked">Picked order</option>
+                <option value="expansion" selected>Expansion</option>
+                <option value="alphabetical">Alphabetical</option>
+                <option value="cost">Cost</option>
+              </select>
+            </label>
+            <span class="result-count" id="result-count">READY WHEN YOU ARE</span>
+          </div>
+        </div>
+        <section class="kingdom-library" aria-label="Saved kingdoms">
+          <label for="kingdom-name">Kingdom name</label>
+          <input id="kingdom-name" type="text" maxlength="60" autocomplete="off" placeholder="Name this kingdom">
+          <button class="kingdom-library-button kingdom-library-save" id="save-kingdom" type="button" disabled>Save</button>
+          <label class="visually-hidden" for="kingdom-select">Saved kingdoms</label>
+          <select id="kingdom-select" aria-label="Saved kingdoms">
+            <option value="">Saved kingdoms</option>
+          </select>
+          <button class="kingdom-library-button" id="load-kingdom" type="button" disabled>Load</button>
+          <button class="kingdom-library-button" id="export-kingdom" type="button" disabled>Export</button>
+          <button class="kingdom-library-button" id="import-kingdom" type="button">Import</button>
+          <input id="import-kingdom-file" type="file" accept=".json,application/json" hidden>
+          <button class="kingdom-library-button kingdom-library-delete" id="delete-kingdom" type="button" disabled>Delete</button>
+          <button class="kingdom-library-button reroll-unlocked-button" id="reroll-unlocked" type="button" disabled>Reroll unlocked</button>
+          <p class="kingdom-library-status" id="kingdom-library-status" role="status" aria-live="polite"></p>
+        </section>
+        <p class="result-status" id="result-status" role="status" aria-live="polite"></p>
+        <section class="card-search" id="card-search" aria-label="Add a card to the kingdom" hidden>
+          <label for="card-search-input">Add a card from an enabled set</label>
+          <input id="card-search-input" type="search" autocomplete="off" placeholder="Search Kingdom cards">
+          <div class="card-search-results" id="card-search-results" aria-live="polite"></div>
+        </section>
+        <div class="result-content" id="result-content" aria-live="polite">
+          <div class="empty-state">
+            <div class="empty-emblem" aria-hidden="true">
+              <span class="emblem-crown">♜</span>
+              <span class="emblem-spark">✳</span>
+            </div>
+            <h3>A fresh kingdom awaits</h3>
+            <p>Your <span id="empty-kingdom-count">10</span> Kingdom cards and any landscapes will appear here.</p>
+            <span class="empty-hint">SET YOUR OPTIONS · HIT GENERATE</span>
+          </div>
+        </div>
+        <div class="results-footer">
+          <span><span class="footer-dot"></span> Cards from your enabled sets</span>
+          <span><span id="kingdom-size-footer">10</span> Kingdom cards</span>
+        </div>
+      </section>
+    </div>
+    <footer class="page-footer">
+      An unofficial Dominion randomizer · Card text data:
+      <a href="https://github.com/sgraaf/dominion-setup/tree/6a135a0e488055521a38f6c8db99b305941e8a09/src/dominion_setup/data/cards" target="_blank" rel="noopener noreferrer">dominion-setup (GPL-3.0)</a>
+    </footer>
+  </main>
+</body>
+</html>
